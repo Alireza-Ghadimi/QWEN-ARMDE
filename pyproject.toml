@@ -1,0 +1,38 @@
+[project]
+name = "qwen3-0p6b-local"
+version = "0.1.0"
+description = "Minimal local deployment and validation setup for Qwen3-0.6B"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch",
+  "torchvision",
+  "torchaudio",
+  "transformers>=4.51.0",
+  "accelerate",
+  "safetensors",
+  "huggingface_hub",
+  "sentencepiece",
+  "psutil",
+  "datasets",
+  "tensorboard",
+  "wandb",
+  "tqdm",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qwen3_local"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
