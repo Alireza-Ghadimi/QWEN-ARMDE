@@ -1,4 +1,4 @@
-git #!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Baseline full fine-tuning script for Qwen3-0.6B on FineWeb-Edu.
 
@@ -15,9 +15,14 @@ Usage:
 
 import argparse
 import os
+import sys
 from pathlib import Path
 import logging
 from datetime import datetime
+
+# Add project root to Python path for importing experiments module
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
 
 import torch
 from datasets import load_dataset
@@ -155,6 +160,14 @@ def parse_args():
         type=str,
         default="qwen3-fineweb-edu",
         help="W&B project name"
+    )
+    
+    # Model architecture modification
+    parser.add_argument(
+        "--replace_layers",
+        type=str,
+        default=None,
+        help="Replace layers with custom MLP (format: 'start-end', e.g., '10-20')"
     )
     
     return parser.parse_args()
@@ -345,6 +358,28 @@ def main():
     )
     logging.info("✓ Model loaded successfully")
     
+    # === CUSTOM LAYER REPLACEMENT ===
+    if args.replace_layers:
+        logging.info("\n" + "=" * 70)
+        logging.info("CUSTOM LAYER REPLACEMENT")
+        logging.info("=" * 70)
+        
+        from experiments.layer_surgery_placeholder import Qwen3LayerSurgery
+        
+        surgery = Qwen3LayerSurgery(model)
+        logging.info(f"Model has {surgery.num_layers} layers")
+        
+        # Parse layer range
+        start_layer, end_layer = map(int, args.replace_layers.split('-'))
+        layer_range = range(start_layer, end_layer + 1)
+        
+        logging.info(f"🔧 Replacing layers {start_layer}-{end_layer} with CustomQwen3DecoderLayer (Simple GELU MLP)")
+        replaced_count = surgery.replace_with_custom_mlp(layer_range)
+        logging.info(f"✓ Successfully replaced {replaced_count} layers")
+        logging.info("=" * 70 + "\n")
+    # === END OF CUSTOM LAYER REPLACEMENT ===
+
+
     # Print model info
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
